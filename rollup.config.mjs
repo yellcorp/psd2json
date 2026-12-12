@@ -1,6 +1,6 @@
+import { resolve } from "node:path";
 import { babel } from "@rollup/plugin-babel";
 import nodeResolve from "@rollup/plugin-node-resolve";
-import { resolve } from "node:path";
 
 const extensions = [".ts", ".js"];
 
