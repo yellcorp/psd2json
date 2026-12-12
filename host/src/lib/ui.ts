@@ -25,7 +25,6 @@ const DIALOG_RESOURCE = `dialog {
           text: 'JSON file',
         },
         edtJsonFile: EditText {
-          name: 'edtJsonFile',
           characters: ${TEXT_FIELD_WIDTH},
         },
         btnJsonFile: Button { text: 'Browse…' },
