@@ -3,8 +3,8 @@ import {
   flattenedTrimmedCopy,
   isTraversableLayerSet,
   makeFullyOpaque,
+  sanitizePath,
   revealAll,
-  saveLayerDocument,
   serializeDocumentProfile,
   serializeLayerCommon,
   setLiveVisible,
@@ -20,6 +20,7 @@ import {
 } from "./lib/geom";
 import { notNull } from "./lib/langutil";
 import { makeFilenameGenerator } from "./lib/naming";
+import { saveForWeb } from "./lib/psutil";
 import {
   ContainerSnapshot,
   DocumentSnapshot,
@@ -30,6 +31,7 @@ import {
 } from "./lib/snapshot";
 
 export type LayerPredicate = (layer: LayerSnapshot) => boolean;
+export type SaveMethod = "saveForWeb" | "saveAs";
 
 export const isLayerVisible: LayerPredicate = (layer) => layer.visible;
 
@@ -111,6 +113,20 @@ export interface PSD2JSONExportOptions {
    * layers.
    */
   shouldExportLayer?: boolean | LayerPredicate | undefined | null;
+
+  /**
+   * How layers should be saved.
+   *
+   * `saveForWeb` (the default) uses `document.exportDocument()` with
+   * `ExportType.SAVEFORWEB`. This produces smaller files but can run into
+   * limits on image dimensions.
+   *
+   * `saveAs` uses `document.saveAs`. This produces larger files with more
+   * metadata, but works faster and better handles large images. This is
+   * useful when the application that consumes the .json file will further
+   * process the layer images.
+   */
+  saveMethod?: SaveMethod | undefined | null;
 }
 
 function validateJsonFile(jsonFile: string | File): File {
@@ -243,6 +259,7 @@ class Exporter {
     public readonly shouldEnterLayerSet: LayerPredicate,
     public readonly shouldExportLayer: LayerPredicate,
     public readonly filenameGenerator: (layer: LayerSnapshot) => string,
+    public readonly saveMethod: SaveMethod,
     public readonly logFunction: ((text: string) => void) | null,
   ) {}
 
@@ -391,20 +408,41 @@ class Exporter {
 
     targetExportLayer.empty = false;
     const filename = filenameGenerator(layerSnapshot);
-    const savedFile = saveLayerDocument(
-      this.ps,
-      isolatedLayer.document,
-      this.imageFolder,
-      filename,
-    );
+
+    const layerImageFile = sanitizePath(this.imageFolder, filename, ".png");
+    const { bounds: layerBounds, document: layerDoc } = isolatedLayer;
+
+    layerImageFile.parent.create();
+    this.ps.activeDocument = layerDoc;
+    switch (this.saveMethod) {
+      case "saveForWeb":
+        saveForWeb(layerDoc, layerImageFile);
+        break;
+      case "saveAs":
+        {
+          const pngSaveOptions = new PNGSaveOptions();
+          pngSaveOptions.compression = 1;
+          layerDoc.saveAs(
+            layerImageFile,
+            pngSaveOptions,
+            true,
+            Extension.LOWERCASE,
+          );
+        }
+        break;
+      default:
+        throw new Error(`Unknown saveMethod: ${this.saveMethod}`);
+    }
+    layerDoc.close(SaveOptions.DONOTSAVECHANGES);
+
     this.ps.activeDocument = this.document;
 
-    const savedFileRel = savedFile.getRelativeURI(
+    const savedFileRel = layerImageFile.getRelativeURI(
       this.jsonFile.parent.absoluteURI,
     );
     targetExportLayer.path = decodeURIComponent(savedFileRel);
     targetExportLayer.bounds = translateNumericBounds(
-      unitRectAsPixels(isolatedLayer.bounds),
+      unitRectAsPixels(layerBounds),
       this.globalBoundsTranslation,
     );
   }
@@ -434,6 +472,7 @@ export function exportDocument(params: PSD2JSONExportOptions) {
     params.shouldExportLayer,
     isLayerVisible,
   );
+  const saveMethod = params.saveMethod ?? "saveForWeb";
   const logFunction = params.verbose ? extendScriptLog : null;
 
   const document = acquireDocument(app, params.document);
@@ -448,6 +487,7 @@ export function exportDocument(params: PSD2JSONExportOptions) {
     shouldEnterLayerSet,
     shouldExportLayer,
     makeFilenameGenerator(),
+    saveMethod,
     logFunction,
   );
 

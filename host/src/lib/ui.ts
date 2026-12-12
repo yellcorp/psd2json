@@ -1,3 +1,4 @@
+import { SaveMethod } from "../psd2json";
 import { arrayForEach, arrayReduce } from "./es3";
 import { saveFileDialog } from "./fileutil";
 import { Num2 } from "./geom";
@@ -43,14 +44,28 @@ const DIALOG_RESOURCE = `dialog {
         },
       },
     },
-
-    pnlInclude: Panel {
-      text: 'Include',
-      orientation: 'column',
+    
+    grpLayerOptions: Group {
+      orientation: 'row',
       alignChildren: 'fill',
-      
-      radVisibleLayers: RadioButton { text: 'Visible layers', value: true },
-      radAllLayers: RadioButton { text: 'All layers' },
+
+      pnlInclude: Panel {
+        text: 'Include',
+        orientation: 'column',
+        alignChildren: 'fill',
+        
+        radVisibleLayers: RadioButton { text: 'Visible layers', value: true },
+        radAllLayers: RadioButton { text: 'All layers' },
+      }
+
+      pnlSaveMethod: Panel {
+        text: 'Save method',
+        orientation: 'column',
+        alignChildren: 'fill',
+        
+        radSaveForWeb: RadioButton { text: 'Save for Web', value: true },
+        radSaveAs: RadioButton { text: 'Save as' },
+      }
     }
     
     pnlExportOptions: Panel {
@@ -84,6 +99,10 @@ function replaceBoundsH(bounds: Bounds, left: number, right: number) {
   return { left, top, right, bottom };
 }
 
+function num(value: number | undefined | null): number {
+  return value == null ? NaN : value;
+}
+
 export function promptForJsonFile(
   documentName: string,
   suggestedFile: File | null,
@@ -108,6 +127,7 @@ export type AcceptResponse = {
   mergeLayerSets: boolean;
   flattenOpacity: boolean;
   outsideBounds: boolean;
+  saveMethod: SaveMethod;
 };
 
 export type CancelResponse = {
@@ -129,9 +149,13 @@ export function runOptionsDialog(
   const cbFlattenOpacity = controlIndex.cbFlattenOpacity as Checkbox;
   const cbMergeLayerSets = controlIndex.cbMergeLayerSets as Checkbox;
   const cbOutsideBounds = controlIndex.cbOutsideBounds as Checkbox;
-  const edtJsonFile = controlIndex.edtJsonFile as EditText;
   const edtImageFolderName = controlIndex.edtImageFolderName as EditText;
+  const edtJsonFile = controlIndex.edtJsonFile as EditText;
+  const grpLayerOptions = controlIndex.grpLayerOptions as Group;
+  const pnlInclude = controlIndex.pnlInclude as Panel;
+  const pnlSaveMethod = controlIndex.pnlSaveMethod as Panel;
   const radAllLayers = controlIndex.radAllLayers as RadioButton;
+  const radSaveForWeb = controlIndex.radSaveForWeb as RadioButton;
 
   let accept = false;
   let showCount = 0;
@@ -188,6 +212,26 @@ export function runOptionsDialog(
         ) as Bounds;
       });
     }
+
+    // Manually adjust pnlInclude and pnlSaveMethod to fill their parent
+    // Group, maintaining the gap
+    const panelGap =
+      num(pnlSaveMethod.bounds.left) - num(pnlInclude.bounds.right);
+    const grpLeft = num(grpLayerOptions.bounds.left);
+    const grpRight = num(grpLayerOptions.bounds.right);
+    const newPanelWidth = Math.round((grpRight - grpLeft - panelGap) / 2);
+    if (isFinite(newPanelWidth)) {
+      pnlInclude.bounds = replaceBoundsH(
+        pnlInclude.bounds,
+        grpLeft,
+        grpLeft + newPanelWidth,
+      ) as Bounds;
+      pnlSaveMethod.bounds = replaceBoundsH(
+        pnlSaveMethod.bounds,
+        grpRight - newPanelWidth,
+        grpRight,
+      ) as Bounds;
+    }
   }
 
   function onFirstShow() {
@@ -236,6 +280,7 @@ export function runOptionsDialog(
         mergeLayerSets: cbMergeLayerSets.value,
         flattenOpacity: cbFlattenOpacity.value,
         outsideBounds: cbOutsideBounds.value,
+        saveMethod: radSaveForWeb.value ? "saveForWeb" : "saveAs",
       }
     : { accept: false };
 }

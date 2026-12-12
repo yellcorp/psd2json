@@ -96,6 +96,7 @@ function exportActiveDocumentInteractive() {
     mergeLayerSets,
     flattenOpacity,
     outsideBounds,
+    saveMethod,
   } = uiResponse;
 
   const imageFolder = interpretImageFolder(jsonFile, imageFolderName);
@@ -112,6 +113,7 @@ function exportActiveDocumentInteractive() {
       includeAllLayers,
     ),
     shouldExportLayer: makeExportLayerPredicate(includeAllLayers),
+    saveMethod: saveMethod,
   });
 
   workingCopy.close(SaveOptions.DONOTSAVECHANGES);

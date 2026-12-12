@@ -1,7 +1,7 @@
 import { arrayForEach, arrayMap } from "./es3";
 import { Num2, unitRectAsPixels } from "./geom";
 import { sanitizeForFilename } from "./naming";
-import { enumName, saveForWeb } from "./psutil";
+import { enumName } from "./psutil";
 import { isAnyLocked, LayerSnapshot } from "./snapshot";
 
 export function revealAll(doc: Document): Num2 {
@@ -32,25 +32,18 @@ export function flattenedTrimmedCopy(
   };
 }
 
-export function saveLayerDocument(
-  ps: Application,
-  document: Document,
-  imageFolder: Folder,
+export function sanitizePath(
+  baseFolder: Folder,
   nameStem: string,
+  suffix: string,
 ) {
   const stemParts = nameStem.split(/[\x2f\x5c]/);
   const escapedParts = arrayMap(stemParts, (p) =>
     encodeURIComponent(sanitizeForFilename(p)),
   );
-
-  const imageFile = new File(
-    imageFolder.absoluteURI + "/" + escapedParts.join("/") + ".png",
+  return new File(
+    baseFolder.absoluteURI + "/" + escapedParts.join("/") + suffix,
   );
-  imageFile.parent.create();
-  ps.activeDocument = document;
-  saveForWeb(document, imageFile);
-  document.close(SaveOptions.DONOTSAVECHANGES);
-  return imageFile;
 }
 
 export function serializeDocumentProfile(document: Document) {
