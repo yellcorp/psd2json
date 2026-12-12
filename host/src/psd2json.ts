@@ -211,6 +211,7 @@ export interface DocumentMetadata {
   profile: string;
   name: string;
   size: Num2;
+  resolution: number;
   layers: LayerMetadata[];
   options: DocumentMetadataExportOptions;
 }
@@ -263,6 +264,7 @@ class Exporter {
         unitValueAsPixels(this.document.width),
         unitValueAsPixels(this.document.height),
       ],
+      resolution: this.document.resolution,
       layers: [],
       options: {
         flattenOpacity: this.flattenOpacity,

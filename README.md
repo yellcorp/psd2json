@@ -17,5 +17,5 @@ saved to the same folder as the JSON.
 
 ## License
 
-Copyright (c) 2024 Jim Boswell.  Licensed under the Expat MIT license.  See the
+Copyright (c) 2026 Jim Boswell. Licensed under the Expat MIT license. See the
 file LICENSE for the full text.
