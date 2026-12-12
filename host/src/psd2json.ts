@@ -159,10 +159,6 @@ function validateLayerPredicate(
   return predicate;
 }
 
-function callWithoutThis<P, R>(theFunction: (param: P) => R, param: P): R {
-  return theFunction(param);
-}
-
 function extendScriptLog(text: string) {
   $.write(text);
 }
@@ -315,12 +311,13 @@ class Exporter {
     targetExportLayers: LayerMetadata[],
     logIndent: string,
   ) {
+    const { shouldEnterLayerSet, shouldExportLayer } = this;
+
     const enterLayer =
       isTraversableLayerSet(layerSnapshot) &&
-      callWithoutThis(this.shouldEnterLayerSet, layerSnapshot);
+      shouldEnterLayerSet(layerSnapshot);
 
-    const exportLayer =
-      !enterLayer && callWithoutThis(this.shouldExportLayer, layerSnapshot);
+    const exportLayer = !enterLayer && shouldExportLayer(layerSnapshot);
     const skipLayer = !enterLayer && !exportLayer;
 
     if (skipLayer) {
@@ -372,6 +369,8 @@ class Exporter {
     layerSnapshot: LayerSnapshot,
     targetExportLayer: LayerMetadata,
   ) {
+    const { filenameGenerator } = this;
+
     if (layerSnapshot.typename === "ArtLayer" && isTextLayer(layerSnapshot)) {
       targetExportLayer.text = {
         contents: layerSnapshot.live.textItem.contents,
@@ -391,7 +390,7 @@ class Exporter {
     }
 
     targetExportLayer.empty = false;
-    const filename = callWithoutThis(this.filenameGenerator, layerSnapshot);
+    const filename = filenameGenerator(layerSnapshot);
     const savedFile = saveLayerDocument(
       this.ps,
       isolatedLayer.document,
