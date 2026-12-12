@@ -1,5 +1,6 @@
 import { arrayForEach, arrayReduce } from "./es3";
 import { saveFileDialog } from "./fileutil";
+import { Num2 } from "./geom";
 import { indexControls } from "./uiutils";
 
 const TEXT_FIELD_WIDTH = 30;
@@ -169,7 +170,7 @@ export function runOptionsDialog(
 
     const [alignedLeft, alignedRight] = arrayReduce(
       controlsToAlign,
-      ([accLeft, accRight], ctl) => [
+      ([accLeft, accRight], ctl): Num2 => [
         Math.max(accLeft, ctl.bounds.left ?? -Infinity),
         Math.min(accRight, ctl.bounds.right ?? Infinity),
       ],
