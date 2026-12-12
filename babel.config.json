@@ -1,0 +1,26 @@
+{
+  "presets": [
+    [
+      "@babel/preset-env",
+      {
+        "targets": { "ie": "6" },
+        "modules": false,
+        "loose": true,
+        "exclude": ["transform-typeof-symbol"]
+      }
+    ],
+    ["@babel/preset-typescript", { "optimizeConstEnums": true }]
+  ],
+  "plugins": [
+    ["@babel/plugin-transform-for-of", { "assumeArray": true }],
+    "@babel/plugin-transform-member-expression-literals",
+    "@babel/plugin-transform-property-literals",
+    "@babel/plugin-transform-reserved-words"
+  ],
+  "assumptions": {
+    "iterableIsArray": true,
+    "setSpreadProperties": true,
+    "setPublicClassFields": true,
+    "noDocumentAll": true
+  }
+}

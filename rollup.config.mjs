@@ -1,5 +1,8 @@
-import typescript from "@rollup/plugin-typescript";
+import { babel } from "@rollup/plugin-babel";
+import nodeResolve from "@rollup/plugin-node-resolve";
 import { resolve } from "node:path";
+
+const extensions = [".ts", ".js"];
 
 const createConfig = (cliArgs) => {
   const hostConfig = {
@@ -17,12 +20,13 @@ const createConfig = (cliArgs) => {
       sourcemap: true,
     },
     plugins: [
-      typescript({
-        tsconfig: resolve("host", "tsconfig.json"),
-      }),
+      // modulesOnly prevents the inclusion of CommonJS packages from
+      // node_modules - the likelihood of any given npm package being usable in
+      // ExtendScript is extremely low.
+      nodeResolve({ extensions, modulesOnly: true }),
 
-      // Not using nodeResolve - the likelihood of any given npm package
-      // being usable in ExtendScript is extremely low.
+      // Strips types and downlevels to ES3. See babel.config.json.
+      babel({ babelHelpers: "bundled", extensions }),
     ],
   };
 

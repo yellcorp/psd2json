@@ -1,13 +1,18 @@
 {
+  // Used for type checking only. Code output (including downleveling to ES3)
+  // is done by Babel via Rollup; see babel.config.json.
   "compilerOptions": {
     "lib": ["ES5"],
-    "module": "es2015",
-    "target": "es3",
+    "types": [],
+    "target": "es2015",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "isolatedModules": true,
+    // types-for-adobe redeclares builtins that also appear in lib.es5.d.ts
+    "skipLibCheck": true,
     "strict": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "moduleResolution": "Node",
-    "ignoreDeprecations": "5.0"
+    "forceConsistentCasingInFileNames": true
   },
   "include": ["./src/**/*.d.ts", "./src/**/*.ts", "./src/**/*.js"]
 }
